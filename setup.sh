@@ -112,17 +112,54 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 export default class SnipOnRelease extends Extension {
     enable() {
-        const ui = Main.screenshotUI;
-        this._id = ui._areaSelector.connect('drag-ended', () => {
-            // Screen recording uses the same selector and must keep its button.
-            if (ui._shotButton.checked)
-                ui._onCaptureButtonClicked().catch(logError);
-        });
+        const ui = Main.screenshotUI, area = ui._areaSelector;
+
+        ui.connectObject('notify::visible', () => {
+            if (ui.visible && ui._shotButton.checked)
+                this._clearZone();
+        }, this);
+        ui._castButton.connectObject('notify::checked', () => {
+            if (this._cleared && ui._castButton.checked)
+                this._defaultZone();
+        }, this);
+        area.connectObject(
+            'drag-started', () => this._showHandles(true),
+            'drag-ended', () => {
+                // Screen recording uses the same selector and must keep its button.
+                if (ui._shotButton.checked)
+                    ui._onCaptureButtonClicked().catch(logError);
+            }, this);
     }
 
     disable() {
-        Main.screenshotUI._areaSelector.disconnect(this._id);
-        this._id = null;
+        const ui = Main.screenshotUI;
+        ui.disconnectObject(this);
+        ui._castButton.disconnectObject(this);
+        ui._areaSelector.disconnectObject(this);
+        if (this._cleared)
+            this._defaultZone();
+    }
+
+    // One on-screen pixel, not an empty area: Enter still captures whatever is set.
+    _clearZone() {
+        const area = Main.screenshotUI._areaSelector;
+        area._startX = area._startY = area._lastX = area._lastY = 0;
+        area._updateSelectionRect();
+        this._showHandles(false);
+    }
+
+    _defaultZone() {
+        const area = Main.screenshotUI._areaSelector;
+        area._startX = -1; // out of bounds makes reset() pick the default zone
+        area.reset();
+        this._showHandles(true);
+    }
+
+    _showHandles(show) {
+        const area = Main.screenshotUI._areaSelector;
+        this._cleared = !show;
+        for (const h of ['_topLeftHandle', '_topRightHandle', '_bottomLeftHandle', '_bottomRightHandle'])
+            area[h].visible = show;
     }
 }
 EOF
