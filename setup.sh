@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS,
-# We10X icons and Vietnamese typing.
+# We10X icons, mouse and volume settings, and Vietnamese typing.
 # Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-unikey is missing)
 set -euo pipefail
 
@@ -380,5 +380,9 @@ if [[ ! -d $icons/We10X-dark ]]; then
     bash "$tmp/we10x/install.sh" -d "$icons" >/dev/null
 fi
 gsettings set org.gnome.desktop.interface icon-theme 'We10X-dark'
+
+echo '== Mouse acceleration off, volume keys 2% per press'
+gsettings set org.gnome.desktop.peripherals.mouse accel-profile 'flat'
+gsettings set org.gnome.settings-daemon.plugins.media-keys volume-step 2
 
 echo 'Done. Log out and back in to finish.'
