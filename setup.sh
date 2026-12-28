@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# PowerShell 7 look for the Ubuntu 26.04 terminal, plus Super+Shift+S screenshots.
+# Usage: bash setup.sh   (no sudo; safe to run again)
+set -euo pipefail
+
+BLE_BUILD='ble-nightly-20261031+1529427'
+BLE_SHA256='d80197ac0733872d1795134df8cd252d07f49813996312da0e40827e9abc451c'
+
+die() { echo "setup: $*" >&2; exit 1; }
+
+# Writes stdin to a file, keeping the previous version once as <file>.bak.
+install_file() {
+    local new; new=$(mktemp -p "$tmp"); cat > "$new"
+    mkdir -p "$(dirname "$1")"
+    cmp -s "$new" "$1" && return
+    if [[ -e $1 && ! -e $1.bak ]]; then cp -p "$1" "$1.bak"; fi
+    cp "$new" "$1"; chmod 644 "$1"
+}
+
+[[ $EUID -ne 0 ]] || die 'run as your normal user, not root'
+for cmd in ptyxis gnome-shell gsettings dconf gresource apt-get dpkg-deb curl tar xz fc-cache uuidgen; do
+    command -v "$cmd" >/dev/null || die "$cmd is missing"
+done
+[[ $(gnome-shell --version) == *' 50.'* ]] || echo 'setup: the screenshot extension was only tested on GNOME 50 and may not load' >&2
+
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+echo '== Font: Cascadia Mono 12'
+if [[ ! -e $data/fonts/cascadia/CascadiaMono.ttf ]]; then
+    (cd "$tmp" && apt-get download -q fonts-cascadia-code) || die 'font download failed; run "sudo apt update" and try again'
+    dpkg-deb -x "$tmp"/fonts-cascadia-code_*.deb "$tmp/font"
+    mkdir -p "$data/fonts/cascadia"
+    cp "$tmp"/font/usr/share/fonts/truetype/cascadia-code/CascadiaMono{,Italic}.ttf "$data/fonts/cascadia/"
+    fc-cache -f "$data/fonts"
+fi
+gsettings set org.gnome.Ptyxis use-system-font false
+gsettings set org.gnome.Ptyxis font-name 'Cascadia Mono 12'
+
+echo '== Colors: Campbell as on Windows'
+gresource extract "$(command -v ptyxis)" /org/gnome/Ptyxis/palettes/campbell.palette |
+    sed -e 's/^Name=.*/Name=Campbell Windows/' \
+        -e '/^\[Dark\]/,$ {s/^Foreground=.*/Foreground=#cccccc/; s/^Cursor=.*/Cursor=#ffffff/}' |
+    install_file "$data/org.gnome.Ptyxis/palettes/campbell-windows.palette"
+profile=$(gsettings get org.gnome.Ptyxis default-profile-uuid | tr -d "'")
+if [[ -z $profile ]]; then
+    profile=$(uuidgen | tr -d -)
+    gsettings set org.gnome.Ptyxis profile-uuids "['$profile']"
+    gsettings set org.gnome.Ptyxis default-profile-uuid "$profile"
+fi
+dconf write "/org/gnome/Ptyxis/Profiles/$profile/palette" "'campbell-windows'"
+
+echo '== Command colors and suggestions: ble.sh'
+if [[ ! -r $HOME/.local/share/blesh/ble.sh ]]; then
+    curl -fsSL -o "$tmp/ble.tar.xz" "https://github.com/akinomyoga/ble.sh/releases/download/nightly/${BLE_BUILD/+/%2B}.tar.xz"
+    echo "$BLE_SHA256  $tmp/ble.tar.xz" | sha256sum -c --quiet
+    mkdir "$tmp/ble" && tar -xJf "$tmp/ble.tar.xz" -C "$tmp/ble" --strip-components=1
+    bash "$tmp/ble/ble.sh" --install "$HOME/.local/share" >/dev/null
+fi
+install_file "$HOME/.blerc" <<'EOF'
+# PowerShell 7 (PSReadLine) default colors
+ble-face -s syntax_command           fg=11
+ble-face -s command_builtin          fg=11
+ble-face -s command_builtin_dot      fg=11
+ble-face -s command_alias            fg=11
+ble-face -s command_function         fg=11
+ble-face -s command_file             fg=11
+ble-face -s command_keyword          fg=10
+ble-face -s argument_option          fg=8
+ble-face -s syntax_delimiter         fg=8
+ble-face -s syntax_quoted            fg=6
+ble-face -s syntax_quotation         fg=6
+ble-face -s syntax_varname           fg=10
+ble-face -s syntax_param_expansion   fg=10
+ble-face -s syntax_comment           fg=2
+ble-face -s auto_complete            fg=242,italic
+ble-face -s varname_array            fg=10
+ble-face -s varname_empty            fg=10
+ble-face -s varname_export           fg=10
+ble-face -s varname_expr             fg=10
+ble-face -s varname_hash             fg=10
+ble-face -s varname_new              fg=10
+ble-face -s varname_number           fg=10
+ble-face -s varname_readonly         fg=10
+ble-face -s varname_transform        fg=10
+ble-face -s varname_unset            fg=10
+ble-face -s syntax_error             fg=11
+EOF
+line='[[ $- == *i* && -r ~/.local/share/blesh/ble.sh ]] && source -- ~/.local/share/blesh/ble.sh'
+grep -qxF -- "$line" "$HOME/.bashrc" 2>/dev/null || printf '\n%s\n' "$line" >> "$HOME/.bashrc"
+
+echo '== Screenshots: Super+Shift+S, taken when the drag ends'
+ext=$data/gnome-shell/extensions/snip-on-release@local
+install_file "$ext/metadata.json" <<'EOF'
+{
+  "uuid": "snip-on-release@local",
+  "name": "Snip on Release",
+  "description": "Takes the screenshot as soon as the selection drag ends.",
+  "shell-version": ["50"]
+}
+EOF
+install_file "$ext/extension.js" <<'EOF'
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+export default class SnipOnRelease extends Extension {
+    enable() {
+        const ui = Main.screenshotUI;
+        this._id = ui._areaSelector.connect('drag-ended', () => {
+            // Screen recording uses the same selector and must keep its button.
+            if (ui._shotButton.checked)
+                ui._onCaptureButtonClicked().catch(logError);
+        });
+    }
+
+    disable() {
+        Main.screenshotUI._areaSelector.disconnect(this._id);
+        this._id = null;
+    }
+}
+EOF
+
+# Adds one entry to a GSettings string list, keeping the others.
+add_to_list() {
+    local cur; cur=$(gsettings get "$1" "$2")
+    case $cur in
+        *"'$3'"*) ;;
+        '@as []' | '[]') gsettings set "$1" "$2" "['$3']" ;;
+        *) gsettings set "$1" "$2" "${cur%]}, '$3']" ;;
+    esac
+}
+add_to_list org.gnome.shell enabled-extensions snip-on-release@local
+add_to_list org.gnome.shell.keybindings show-screenshot-ui '<Shift><Super>s'
+
+echo 'Done. Log out and back in to finish.'
