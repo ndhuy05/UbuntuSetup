@@ -379,6 +379,9 @@ if [[ ! -d $icons/We10X-dark ]]; then
     mkdir "$tmp/we10x" && tar -xzf "$tmp/we10x.tar.gz" -C "$tmp/we10x" --strip-components=1
     bash "$tmp/we10x/install.sh" -d "$icons" >/dev/null
 fi
+# We10X has a terminal icon, but not under Ptyxis's name.
+ln -sf terminal.svg "$icons/We10X/apps/scalable/org.gnome.Ptyxis.svg"
+for theme in We10X We10X-dark; do gtk-update-icon-cache -qf "$icons/$theme"; done
 gsettings set org.gnome.desktop.interface icon-theme 'We10X-dark'
 
 echo '== Mouse acceleration off, volume keys 2% per press'
