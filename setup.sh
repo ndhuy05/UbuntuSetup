@@ -164,6 +164,75 @@ export default class SnipOnRelease extends Extension {
 }
 EOF
 
+echo '== Shift+Enter: new line in Claude Code'
+ext=$data/gnome-shell/extensions/shift-enter@local
+install_file "$ext/metadata.json" <<'EOF'
+{
+  "uuid": "shift-enter@local",
+  "name": "Shift+Enter in Ptyxis",
+  "description": "Sends Ctrl+J for Shift+Enter, which Ptyxis cannot tell from Enter.",
+  "shell-version": ["50"]
+}
+EOF
+install_file "$ext/extension.js" <<'EOF'
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+export default class ShiftEnter extends Extension {
+    enable() {
+        const seat = Clutter.get_default_backend().get_default_seat();
+        this._keyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        global.display.connectObject(
+            'notify::focus-window', () => this._sync(),
+            'accelerator-activated', (_display, action) => {
+                if (action === this._action)
+                    this._sendCtrlJ();
+            }, this);
+        this._sync();
+    }
+
+    disable() {
+        global.display.disconnectObject(this);
+        this._ungrab();
+        this._keyboard = null;
+    }
+
+    // Grabbed only while Ptyxis has focus, so other apps keep their own Shift+Enter.
+    _sync() {
+        if (global.display.focus_window?.get_wm_class() !== 'org.gnome.Ptyxis') {
+            this._ungrab();
+            return;
+        }
+        if (this._action)
+            return;
+        this._action = global.display.grab_accelerator('<Shift>Return', Meta.KeyBindingFlags.NONE);
+        if (this._action)
+            Main.wm.allowKeybinding(Meta.external_binding_name_for_action(this._action), Shell.ActionMode.NORMAL);
+    }
+
+    _ungrab() {
+        if (this._action)
+            global.display.ungrab_accelerator(this._action);
+        this._action = 0;
+    }
+
+    // Shift stays down: releasing it here leaves it stuck afterwards.
+    _sendCtrlJ() {
+        const {PRESSED, RELEASED} = Clutter.KeyState;
+        const keys = [
+            [Clutter.KEY_Control_L, PRESSED], [Clutter.KEY_j, PRESSED],
+            [Clutter.KEY_j, RELEASED], [Clutter.KEY_Control_L, RELEASED],
+        ];
+        for (const [key, state] of keys)
+            this._keyboard.notify_keyval(GLib.get_monotonic_time(), key, state);
+    }
+}
+EOF
+
 # Adds one entry to a GSettings string list, keeping the others.
 add_to_list() {
     local cur; cur=$(gsettings get "$1" "$2")
@@ -174,6 +243,7 @@ add_to_list() {
     esac
 }
 add_to_list org.gnome.shell enabled-extensions snip-on-release@local
+add_to_list org.gnome.shell enabled-extensions shift-enter@local
 add_to_list org.gnome.shell.keybindings show-screenshot-ui '<Shift><Super>s'
 
 echo 'Done. Log out and back in to finish.'
