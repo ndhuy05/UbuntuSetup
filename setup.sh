@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PowerShell 7 look for the Ubuntu 26.04 terminal, plus Super+Shift+S screenshots.
+# PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots and LinacOS.
 # Usage: bash setup.sh   (no sudo; safe to run again)
 set -euo pipefail
 
@@ -18,7 +18,7 @@ install_file() {
 }
 
 [[ $EUID -ne 0 ]] || die 'run as your normal user, not root'
-for cmd in ptyxis gnome-shell gsettings dconf gresource apt-get dpkg-deb curl tar xz fc-cache uuidgen; do
+for cmd in ptyxis gnome-shell gsettings dconf gresource apt-get dpkg-deb curl tar xz fc-cache uuidgen glib-compile-schemas; do
     command -v "$cmd" >/dev/null || die "$cmd is missing"
 done
 [[ $(gnome-shell --version) == *' 50.'* ]] || echo 'setup: the screenshot extension was only tested on GNOME 50 and may not load' >&2
@@ -245,5 +245,22 @@ add_to_list() {
 add_to_list org.gnome.shell enabled-extensions snip-on-release@local
 add_to_list org.gnome.shell enabled-extensions shift-enter@local
 add_to_list org.gnome.shell.keybindings show-screenshot-ui '<Shift><Super>s'
+
+echo '== Desktop look: LinacOS'
+if [[ ! -d $data/gnome-shell/extensions/linacos@ndhuy05 ]]; then
+    curl -fsSL -o "$tmp/linacos.tar.gz" https://github.com/ndhuy05/LinacOS/archive/refs/heads/main.tar.gz
+    mkdir "$tmp/linacos" && tar -xzf "$tmp/linacos.tar.gz" -C "$tmp/linacos" --strip-components=1
+    bash "$tmp/linacos/install.sh" >/dev/null
+fi
+css=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/gtk.css
+if ! grep -qF 'LinacOS paints over the terminal palette' "$css"; then
+    cat >> "$css" <<'EOF'
+@media (prefers-color-scheme: dark) {
+  /* LinacOS paints over the terminal palette. */
+  window.csd .window-contents.window-contents { background-color: #0c0c0c; }
+  vte-terminal { background: none; }
+}
+EOF
+fi
 
 echo 'Done. Log out and back in to finish.'
