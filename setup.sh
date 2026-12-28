@@ -99,6 +99,13 @@ ble-face -s varname_readonly         fg=10
 ble-face -s varname_transform        fg=10
 ble-face -s varname_unset            fg=10
 ble-face -s syntax_error             fg=11
+ble-face -s filename_directory        underline,fg=15
+ble-face -s filename_directory_sticky underline,fg=15
+ble-face -s filename_executable       underline,fg=15
+ble-face -s filename_link             underline,fg=15
+ble-face -s filename_other            underline,fg=15
+ble-face -s command_directory         underline,fg=15
+ble-face -s syntax_tilde              fg=15
 EOF
 line='[[ $- == *i* && -r ~/.local/share/blesh/ble.sh ]] && source -- ~/.local/share/blesh/ble.sh'
 grep -qxF -- "$line" "$HOME/.bashrc" 2>/dev/null || printf '\n%s\n' "$line" >> "$HOME/.bashrc"
