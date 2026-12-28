@@ -247,6 +247,92 @@ export default class ShiftEnter extends Extension {
 }
 EOF
 
+echo '== Ctrl+Shift: Unikey on and off'
+ext=$data/gnome-shell/extensions/ctrl-shift@local
+install_file "$ext/metadata.json" <<'EOF'
+{
+  "uuid": "ctrl-shift@local",
+  "name": "Ctrl+Shift switches keyboard",
+  "description": "Switches the input source when Ctrl+Shift is pressed and released alone.",
+  "shell-version": ["50"]
+}
+EOF
+install_file "$ext/extension.js" <<'EOF'
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {getInputSourceManager} from 'resource:///org/gnome/shell/ui/status/keyboard.js';
+
+const {CONTROL_MASK, SHIFT_MASK, MOD1_MASK, MOD4_MASK} = Clutter.ModifierType;
+const BOTH = CONTROL_MASK | SHIFT_MASK;
+
+// GNOME's own Ctrl+Shift binding fires on press, so Ctrl+Shift+C would switch too.
+// This one waits for the release and gives up if any other key or button came first.
+export default class CtrlShift extends Extension {
+    enable() {
+        this._held = 0;
+        this._monitor = global.backend.get_core_idle_monitor();
+        this._keymap = Clutter.get_default_backend().get_default_seat().get_keymap();
+        this._keymap.connectObject('state-changed', () => this._modifiersChanged(), this);
+    }
+
+    disable() {
+        this._keymap.disconnectObject(this);
+        this._disarm();
+        this._keymap = this._monitor = null;
+    }
+
+    _modifiersChanged() {
+        const before = this._held;
+        this._held = global.get_pointer()[2] & (BOTH | MOD1_MASK | MOD4_MASK);
+        const released = this._armed && (this._held & ~BOTH) === 0 && this._held !== BOTH;
+        this._disarm();
+        if (released)
+            this._switch();
+        else if (this._held === BOTH && (before === CONTROL_MASK || before === SHIFT_MASK))
+            this._arm();
+    }
+
+    _arm() {
+        this._armed = true;
+        // The key press that brought us here reports activity again a few ms later.
+        this._delay = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 20, () => {
+            this._delay = 0;
+            this._watchActivity();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _watchActivity() {
+        const [x, y] = global.get_pointer();
+        this._watch = this._monitor.add_user_active_watch(() => {
+            this._watch = 0;
+            const [nowX, nowY] = global.get_pointer();
+            if (nowX !== x || nowY !== y)
+                this._watchActivity(); // only the pointer moved
+            else
+                this._armed = false;
+        });
+    }
+
+    _disarm() {
+        this._armed = false;
+        if (this._delay)
+            GLib.source_remove(this._delay);
+        if (this._watch)
+            this._monitor.remove_watch(this._watch);
+        this._delay = this._watch = 0;
+    }
+
+    _switch() {
+        const manager = getInputSourceManager();
+        const sources = Object.values(manager.inputSources);
+        const next = (sources.indexOf(manager.currentSource) + 1) % sources.length;
+        sources[next]?.activate(true);
+    }
+}
+EOF
+
 # Adds one entry to a GSettings string list, keeping the others.
 add_to_list() {
     local cur; cur=$(gsettings get "$1" "$2")
@@ -258,6 +344,7 @@ add_to_list() {
 }
 add_to_list org.gnome.shell enabled-extensions snip-on-release@local
 add_to_list org.gnome.shell enabled-extensions shift-enter@local
+add_to_list org.gnome.shell enabled-extensions ctrl-shift@local
 add_to_list org.gnome.shell.keybindings show-screenshot-ui '<Shift><Super>s'
 
 echo '== Desktop look: LinacOS'
