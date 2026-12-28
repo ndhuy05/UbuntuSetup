@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS
-# and Win10Sur icons.
+# and Papirus icons.
 # Usage: bash setup.sh   (no sudo; safe to run again)
 set -euo pipefail
 
 BLE_BUILD='ble-nightly-20261031+1529427'
 BLE_SHA256='d80197ac0733872d1795134df8cd252d07f49813996312da0e40827e9abc451c'
-WIN10SUR_COMMIT='2f41287774dffb79946f41aa2a20b90ee22aa648'
+PAPIRUS_RELEASE='20260801'
 
 die() { echo "setup: $*" >&2; exit 1; }
 
@@ -266,12 +266,15 @@ EOF
 fi
 
 # After LinacOS, whose installer picks the Yaru icons.
-echo '== Icons: Win10Sur'
-if [[ ! -d $HOME/.local/share/icons/Win10Sur-dark ]]; then
-    curl -fsSL -o "$tmp/win10sur.tar.gz" "https://github.com/yeyushengfan258/Win10Sur-icon-theme/archive/$WIN10SUR_COMMIT.tar.gz"
-    mkdir "$tmp/win10sur" && tar -xzf "$tmp/win10sur.tar.gz" -C "$tmp/win10sur" --strip-components=1
-    bash "$tmp/win10sur/install.sh" >/dev/null 2>&1
+echo '== Icons: Papirus'
+icons=$HOME/.local/share/icons
+if [[ ! -d $icons/Papirus-Dark ]]; then
+    curl -fsSL -o "$tmp/papirus.tar.gz" "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/archive/refs/tags/$PAPIRUS_RELEASE.tar.gz"
+    mkdir "$tmp/papirus" && tar -xzf "$tmp/papirus.tar.gz" -C "$tmp/papirus" --strip-components=1
+    mkdir -p "$icons"
+    cp -r "$tmp/papirus/Papirus" "$tmp/papirus/Papirus-Dark" "$icons/"
+    for theme in Papirus Papirus-Dark; do gtk-update-icon-cache -q "$icons/$theme"; done
 fi
-gsettings set org.gnome.desktop.interface icon-theme 'Win10Sur-dark'
+gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark'
 
 echo 'Done. Log out and back in to finish.'
