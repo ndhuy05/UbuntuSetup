@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots and LinacOS.
+# PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS
+# and Win10Sur icons.
 # Usage: bash setup.sh   (no sudo; safe to run again)
 set -euo pipefail
 
 BLE_BUILD='ble-nightly-20261031+1529427'
 BLE_SHA256='d80197ac0733872d1795134df8cd252d07f49813996312da0e40827e9abc451c'
+WIN10SUR_COMMIT='2f41287774dffb79946f41aa2a20b90ee22aa648'
 
 die() { echo "setup: $*" >&2; exit 1; }
 
@@ -18,7 +20,7 @@ install_file() {
 }
 
 [[ $EUID -ne 0 ]] || die 'run as your normal user, not root'
-for cmd in ptyxis gnome-shell gsettings dconf gresource apt-get dpkg-deb curl tar xz fc-cache uuidgen glib-compile-schemas; do
+for cmd in ptyxis gnome-shell gsettings dconf gresource apt-get dpkg-deb curl tar xz fc-cache uuidgen glib-compile-schemas gtk-update-icon-cache; do
     command -v "$cmd" >/dev/null || die "$cmd is missing"
 done
 [[ $(gnome-shell --version) == *' 50.'* ]] || echo 'setup: the screenshot extension was only tested on GNOME 50 and may not load' >&2
@@ -262,5 +264,14 @@ if ! grep -qF 'LinacOS paints over the terminal palette' "$css"; then
 }
 EOF
 fi
+
+# After LinacOS, whose installer picks the Yaru icons.
+echo '== Icons: Win10Sur'
+if [[ ! -d $HOME/.local/share/icons/Win10Sur-dark ]]; then
+    curl -fsSL -o "$tmp/win10sur.tar.gz" "https://github.com/yeyushengfan258/Win10Sur-icon-theme/archive/$WIN10SUR_COMMIT.tar.gz"
+    mkdir "$tmp/win10sur" && tar -xzf "$tmp/win10sur.tar.gz" -C "$tmp/win10sur" --strip-components=1
+    bash "$tmp/win10sur/install.sh" >/dev/null 2>&1
+fi
+gsettings set org.gnome.desktop.interface icon-theme 'Win10Sur-dark'
 
 echo 'Done. Log out and back in to finish.'
