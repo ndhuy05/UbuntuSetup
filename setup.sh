@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS,
-# Papirus icons and Vietnamese typing.
+# We10X icons and Vietnamese typing.
 # Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-unikey is missing)
 set -euo pipefail
 
 BLE_BUILD='ble-nightly-20261031+1529427'
 BLE_SHA256='d80197ac0733872d1795134df8cd252d07f49813996312da0e40827e9abc451c'
-PAPIRUS_RELEASE='20260801'
+WE10X_COMMIT='0f52ff2dce554146f8f76ab2c7a5968fd773400d'
 
 die() { echo "setup: $*" >&2; exit 1; }
 
@@ -372,15 +372,13 @@ EOF
 fi
 
 # After LinacOS, whose installer picks the Yaru icons.
-echo '== Icons: Papirus'
+echo '== Icons: We10X'
 icons=$HOME/.local/share/icons
-if [[ ! -d $icons/Papirus-Dark ]]; then
-    curl -fsSL -o "$tmp/papirus.tar.gz" "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/archive/refs/tags/$PAPIRUS_RELEASE.tar.gz"
-    mkdir "$tmp/papirus" && tar -xzf "$tmp/papirus.tar.gz" -C "$tmp/papirus" --strip-components=1
-    mkdir -p "$icons"
-    cp -r "$tmp/papirus/Papirus" "$tmp/papirus/Papirus-Dark" "$icons/"
-    for theme in Papirus Papirus-Dark; do gtk-update-icon-cache -q "$icons/$theme"; done
+if [[ ! -d $icons/We10X-dark ]]; then
+    curl -fsSL -o "$tmp/we10x.tar.gz" "https://github.com/yeyushengfan258/We10X-icon-theme/archive/$WE10X_COMMIT.tar.gz"
+    mkdir "$tmp/we10x" && tar -xzf "$tmp/we10x.tar.gz" -C "$tmp/we10x" --strip-components=1
+    bash "$tmp/we10x/install.sh" -d "$icons" >/dev/null
 fi
-gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark'
+gsettings set org.gnome.desktop.interface icon-theme 'We10X-dark'
 
 echo 'Done. Log out and back in to finish.'
