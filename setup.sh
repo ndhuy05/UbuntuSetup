@@ -89,6 +89,13 @@ EOF
 line='[[ $- == *i* && -r ~/.local/share/blesh/ble.sh ]] && source -- ~/.local/share/blesh/ble.sh'
 grep -qxF -- "$line" "$HOME/.bashrc" 2>/dev/null || printf '\n%s\n' "$line" >> "$HOME/.bashrc"
 
+echo '== Image paste in Claude Code: wl-paste'
+if ! command -v wl-paste >/dev/null && [[ ! -x $HOME/.local/bin/wl-paste ]]; then
+    (cd "$tmp" && apt-get download -q wl-clipboard) || die 'wl-clipboard download failed; run "sudo apt update" and try again'
+    dpkg-deb -x "$tmp"/wl-clipboard_*.deb "$tmp/clip"
+    install -Dm755 "$tmp/clip/usr/bin/wl-paste" "$HOME/.local/bin/wl-paste"
+fi
+
 echo '== Screenshots: Super+Shift+S, taken when the drag ends'
 ext=$data/gnome-shell/extensions/snip-on-release@local
 install_file "$ext/metadata.json" <<'EOF'
