@@ -26,16 +26,16 @@ done
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
-echo '== Font: Cascadia Mono 12'
-if [[ ! -e $data/fonts/cascadia/CascadiaMono.ttf ]]; then
+echo '== Font: Cascadia Code 12'
+if [[ ! -e $data/fonts/cascadia/CascadiaCode.ttf ]]; then
     (cd "$tmp" && apt-get download -q fonts-cascadia-code) || die 'font download failed; run "sudo apt update" and try again'
     dpkg-deb -x "$tmp"/fonts-cascadia-code_*.deb "$tmp/font"
     mkdir -p "$data/fonts/cascadia"
-    cp "$tmp"/font/usr/share/fonts/truetype/cascadia-code/CascadiaMono{,Italic}.ttf "$data/fonts/cascadia/"
+    cp "$tmp"/font/usr/share/fonts/truetype/cascadia-code/CascadiaCode{,Italic}.ttf "$data/fonts/cascadia/"
     fc-cache -f "$data/fonts"
 fi
 gsettings set org.gnome.Ptyxis use-system-font false
-gsettings set org.gnome.Ptyxis font-name 'Cascadia Mono 12'
+gsettings set org.gnome.Ptyxis font-name 'Cascadia Code 12'
 
 echo '== Colors: Campbell as on Windows'
 gresource extract "$(command -v ptyxis)" /org/gnome/Ptyxis/palettes/campbell.palette |
