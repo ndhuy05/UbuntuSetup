@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS
-# and Papirus icons.
-# Usage: bash setup.sh   (no sudo; safe to run again)
+# PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS,
+# Papirus icons and Vietnamese typing.
+# Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-unikey is missing)
 set -euo pipefail
 
 BLE_BUILD='ble-nightly-20261031+1529427'
@@ -27,6 +27,18 @@ done
 
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+echo '== Vietnamese typing: ibus-unikey'
+if [[ ! -e /usr/share/ibus/component/unikey.xml ]]; then
+    sudo apt-get update -q
+    sudo apt-get install -y ibus-unikey
+fi
+sources=$(gsettings get org.gnome.desktop.input-sources sources)
+case $sources in
+    *"'Unikey'"*) ;;
+    *'[]') gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('ibus', 'Unikey')]" ;;
+    *) gsettings set org.gnome.desktop.input-sources sources "${sources%]}, ('ibus', 'Unikey')]" ;;
+esac
 
 echo '== Font: Cascadia Code 12'
 if [[ ! -e $data/fonts/cascadia/CascadiaCode.ttf ]]; then
