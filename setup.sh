@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS,
-# We10X icons, mouse and volume settings, and Vietnamese typing.
+# We10X icons, thicker Firefox text, mouse and volume settings, and Vietnamese typing.
 # Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-ngosen is missing)
 set -euo pipefail
 
@@ -394,6 +394,27 @@ fi
 ln -sf terminal.svg "$icons/We10X/apps/scalable/org.gnome.Ptyxis.svg"
 for theme in We10X We10X-dark; do gtk-update-icon-cache -qf "$icons/$theme"; done
 gsettings set org.gnome.desktop.interface icon-theme 'We10X-dark'
+
+echo '== Firefox: thicker website text'
+launcher=/var/lib/snapd/desktop/applications/firefox_firefox.desktop
+# Running the snap once creates its settings folder.
+[[ ! -e $launcher || -e $HOME/snap/firefox/current ]] || snap run --shell firefox -c true || true
+if [[ -e $launcher && -e $HOME/snap/firefox/current ]]; then
+    darken='500,500,1000,400,1667,400,2333,0'
+    sed "s#^Exec=/snap/bin/firefox#Exec=env \"FREETYPE_PROPERTIES=autofitter:no-stem-darkening=0 autofitter:darkening-parameters=$darken cff:no-stem-darkening=0 cff:darkening-parameters=$darken\" /snap/bin/firefox#" "$launcher" |
+        install_file "$data/applications/firefox_firefox.desktop"
+    install_file "$HOME/snap/firefox/current/.config/fontconfig/conf.d/60-windows-fonts.conf" <<'EOF'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <!-- Websites ask for these Windows fonts; without a stand-in they get the thin Nimbus Sans. -->
+  <match><test name="family"><string>Segoe UI</string></test><edit name="family" mode="assign" binding="strong"><string>Noto Sans</string></edit></match>
+  <match><test name="family"><string>Helvetica</string></test><edit name="family" mode="assign" binding="strong"><string>Noto Sans</string></edit></match>
+</fontconfig>
+EOF
+else
+    echo 'setup: skipped, because the Firefox snap is missing or was never opened; open it once and run this again' >&2
+fi
 
 echo '== Mouse acceleration off, volume keys 2% per press'
 gsettings set org.gnome.desktop.peripherals.mouse accel-profile 'flat'
