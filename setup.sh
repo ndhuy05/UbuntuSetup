@@ -349,6 +349,63 @@ export default class CtrlShift extends Extension {
 }
 EOF
 
+echo '== WhiteSur icons follow light and dark'
+ext=$data/gnome-shell/extensions/icon-mode@local
+install_file "$ext/metadata.json" <<'EOF'
+{
+  "uuid": "icon-mode@local",
+  "name": "WhiteSur follows light and dark",
+  "description": "Uses WhiteSur-light in light mode and WhiteSur-dark in dark mode.",
+  "shell-version": ["50"]
+}
+EOF
+install_file "$ext/extension.js" <<'EOF'
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+export default class IconMode extends Extension {
+    enable() {
+        this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._ours = this._icons.startsWith('WhiteSur');
+        this._desktop.connectObject(
+            'changed::color-scheme', () => this._wait(),
+            'changed::icon-theme', () => this._wait(), this);
+        this._sync();
+    }
+
+    disable() {
+        this._desktop.disconnectObject(this);
+        if (this._timer)
+            GLib.source_remove(this._timer);
+        this._desktop = this._timer = this._dark = null;
+    }
+
+    get _icons() {
+        return this._desktop.get_string('icon-theme');
+    }
+
+    // Ubuntu's switch may also bring its own icons back, just before or after the mode changes.
+    _wait() {
+        if (this._timer)
+            GLib.source_remove(this._timer);
+        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+            this._timer = null;
+            this._sync();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _sync() {
+        const dark = this._desktop.get_string('color-scheme') === 'prefer-dark';
+        if (this._ours && dark !== this._dark)
+            this._desktop.set_string('icon-theme', dark ? 'WhiteSur-dark' : 'WhiteSur-light');
+        this._dark = dark;
+        this._ours = this._icons.startsWith('WhiteSur');
+    }
+}
+EOF
+
 # Adds one entry to a GSettings string list, keeping the others.
 add_to_list() {
     local cur; cur=$(gsettings get "$1" "$2")
@@ -361,6 +418,7 @@ add_to_list() {
 add_to_list org.gnome.shell enabled-extensions snip-on-release@local
 add_to_list org.gnome.shell enabled-extensions shift-enter@local
 add_to_list org.gnome.shell enabled-extensions ctrl-shift@local
+add_to_list org.gnome.shell enabled-extensions icon-mode@local
 # Comes with Ngo Sen: GNOME 50.0 to 50.3 drops the keys it sends.
 add_to_list org.gnome.shell enabled-extensions forward-keys@ngosen.github.io
 add_to_list org.gnome.shell.keybindings show-screenshot-ui '<Shift><Super>s'
@@ -395,8 +453,9 @@ apps=$icons/WhiteSur/apps/scalable
 symbols='<g transform="translate(2.320 -0.151) scale(0.2346)"><path fill="none" stroke="#fff" stroke-width="4.8" d="M9.70 23.70l11.30 11.30-11.30 11.30M27.40 49h17"/></g>'
 sed -e 's/stop-color="#474747"/stop-color="#505050"/' -e 's/stop-color="#333"/stop-color="#323232"/' \
     -e "s|<rect width=\"13.229\".*|$symbols</svg>|" "$apps/terminal.svg" | install_file "$apps/org.gnome.Ptyxis.svg"
-for theme in WhiteSur WhiteSur-dark; do gtk-update-icon-cache -qf "$icons/$theme"; done
-gsettings set org.gnome.desktop.interface icon-theme 'WhiteSur-dark'
+for theme in WhiteSur{,-light,-dark}; do gtk-update-icon-cache -qf "$icons/$theme"; done
+mode=light; [[ $(gsettings get org.gnome.desktop.interface color-scheme) != "'prefer-dark'" ]] || mode=dark
+gsettings set org.gnome.desktop.interface icon-theme "WhiteSur-$mode"
 
 echo '== Firefox: thicker website text'
 launcher=/var/lib/snapd/desktop/applications/firefox_firefox.desktop
