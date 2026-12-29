@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS,
-# We10X icons, thicker Firefox text, mouse and volume settings, and Vietnamese typing.
+# WhiteSur icons, thicker Firefox text, mouse and volume settings, and Vietnamese typing.
 # Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-ngosen is missing)
 set -euo pipefail
 
 BLE_BUILD='ble-nightly-20261031+1529427'
 BLE_SHA256='d80197ac0733872d1795134df8cd252d07f49813996312da0e40827e9abc451c'
-WE10X_COMMIT='0f52ff2dce554146f8f76ab2c7a5968fd773400d'
+WHITESUR_COMMIT='73d8040da51a9ed74e47c7366e7e9ff437601a5c'
 NGOSEN_VERSION='1.14.0-1'
 NGOSEN_SHA256='29ac14550b1d6a4fc13c5b9753356001e8471e932cea48ae24534022fbe48deb'
 
@@ -383,17 +383,19 @@ EOF
 fi
 
 # After LinacOS, whose installer picks the Yaru icons.
-echo '== Icons: We10X'
+echo '== Icons: WhiteSur, alternative version'
 icons=$HOME/.local/share/icons
-if [[ ! -d $icons/We10X-dark ]]; then
-    curl -fsSL -o "$tmp/we10x.tar.gz" "https://github.com/yeyushengfan258/We10X-icon-theme/archive/$WE10X_COMMIT.tar.gz"
-    mkdir "$tmp/we10x" && tar -xzf "$tmp/we10x.tar.gz" -C "$tmp/we10x" --strip-components=1
-    bash "$tmp/we10x/install.sh" -d "$icons" >/dev/null
+if [[ ! -d $icons/WhiteSur-dark ]]; then
+    curl -fsSL -o "$tmp/whitesur.tar.gz" "https://github.com/vinceliuice/WhiteSur-icon-theme/archive/$WHITESUR_COMMIT.tar.gz"
+    mkdir "$tmp/whitesur" && tar -xzf "$tmp/whitesur.tar.gz" -C "$tmp/whitesur" --strip-components=1
+    bash "$tmp/whitesur/install.sh" -a -d "$icons" >/dev/null
 fi
-# We10X has a terminal icon, but not under Ptyxis's name.
-ln -sf terminal.svg "$icons/We10X/apps/scalable/org.gnome.Ptyxis.svg"
-for theme in We10X We10X-dark; do gtk-update-icon-cache -qf "$icons/$theme"; done
-gsettings set org.gnome.desktop.interface icon-theme 'We10X-dark'
+# WhiteSur's Ptyxis icon is green. Use its gray terminal, without the dark border that makes it look small.
+apps=$icons/WhiteSur/apps/scalable
+sed -e 's/stop-color="#474747"/stop-color="#636363"/' -e 's/stop-color="#333"/stop-color="#525252"/' \
+    -e 's/opacity=".15"/opacity="0"/' "$apps/terminal.svg" | install_file "$apps/org.gnome.Ptyxis.svg"
+for theme in WhiteSur WhiteSur-dark; do gtk-update-icon-cache -qf "$icons/$theme"; done
+gsettings set org.gnome.desktop.interface icon-theme 'WhiteSur-dark'
 
 echo '== Firefox: thicker website text'
 launcher=/var/lib/snapd/desktop/applications/firefox_firefox.desktop
