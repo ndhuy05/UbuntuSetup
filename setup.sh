@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS,
 # We10X icons, mouse and volume settings, and Vietnamese typing.
-# Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-unikey is missing)
+# Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-ngosen is missing)
 set -euo pipefail
 
 BLE_BUILD='ble-nightly-20261031+1529427'
 BLE_SHA256='d80197ac0733872d1795134df8cd252d07f49813996312da0e40827e9abc451c'
 WE10X_COMMIT='0f52ff2dce554146f8f76ab2c7a5968fd773400d'
+NGOSEN_VERSION='1.14.0-1'
+NGOSEN_SHA256='29ac14550b1d6a4fc13c5b9753356001e8471e932cea48ae24534022fbe48deb'
 
 die() { echo "setup: $*" >&2; exit 1; }
 
@@ -28,16 +30,23 @@ done
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
-echo '== Vietnamese typing: ibus-unikey'
-if [[ ! -e /usr/share/ibus/component/unikey.xml ]]; then
+# Not ibus-unikey: it underlines each word and hides it from the app, so nothing gets suggested.
+echo '== Vietnamese typing: Ngo Sen'
+if [[ ! -e /usr/share/ibus/component/ngosen.xml ]]; then
+    curl -fsSL -o "$tmp/ibus-ngosen.deb" "https://github.com/ngosen/ibus-ngosen/releases/download/ibus-ngosen-$NGOSEN_VERSION/ibus-ngosen_${NGOSEN_VERSION}_resolute_amd64.deb"
+    echo "$NGOSEN_SHA256  $tmp/ibus-ngosen.deb" | sha256sum -c --quiet
     sudo apt-get update -q
-    sudo apt-get install -y ibus-unikey
+    sudo apt-get install -y "$tmp/ibus-ngosen.deb"
 fi
+# Its own Ctrl+Shift would clash with ours, and its menu key is the backtick.
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/ngosen/ngosen.conf
+[[ -e $conf ]] || printf 'ToggleKey=\nModeMenuKey=\n' | install_file "$conf"
 sources=$(gsettings get org.gnome.desktop.input-sources sources)
 case $sources in
-    *"'Unikey'"*) ;;
-    *'[]') gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('ibus', 'Unikey')]" ;;
-    *) gsettings set org.gnome.desktop.input-sources sources "${sources%]}, ('ibus', 'Unikey')]" ;;
+    *"'ngosen'"*) ;;
+    *"'Unikey'"*) gsettings set org.gnome.desktop.input-sources sources "${sources/Unikey/ngosen}" ;;
+    *'[]') gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('ibus', 'ngosen')]" ;;
+    *) gsettings set org.gnome.desktop.input-sources sources "${sources%]}, ('ibus', 'ngosen')]" ;;
 esac
 
 echo '== Font: Cascadia Code 12'
@@ -254,7 +263,7 @@ export default class ShiftEnter extends Extension {
 }
 EOF
 
-echo '== Ctrl+Shift: Unikey on and off'
+echo '== Ctrl+Shift: Vietnamese on and off'
 ext=$data/gnome-shell/extensions/ctrl-shift@local
 install_file "$ext/metadata.json" <<'EOF'
 {
@@ -352,6 +361,8 @@ add_to_list() {
 add_to_list org.gnome.shell enabled-extensions snip-on-release@local
 add_to_list org.gnome.shell enabled-extensions shift-enter@local
 add_to_list org.gnome.shell enabled-extensions ctrl-shift@local
+# Comes with Ngo Sen: GNOME 50.0 to 50.3 drops the keys it sends.
+add_to_list org.gnome.shell enabled-extensions forward-keys@ngosen.github.io
 add_to_list org.gnome.shell.keybindings show-screenshot-ui '<Shift><Super>s'
 
 echo '== Desktop look: LinacOS'
