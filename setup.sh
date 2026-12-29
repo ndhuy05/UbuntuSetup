@@ -390,10 +390,11 @@ if [[ ! -d $icons/WhiteSur-dark ]]; then
     mkdir "$tmp/whitesur" && tar -xzf "$tmp/whitesur.tar.gz" -C "$tmp/whitesur" --strip-components=1
     bash "$tmp/whitesur/install.sh" -a -d "$icons" >/dev/null
 fi
-# WhiteSur's Ptyxis icon is green. Use its gray terminal, without the dark border that makes it look small.
+# WhiteSur's Ptyxis icon is green. Use its gray one, darker and borderless, with We10X's bold > and _ in white.
 apps=$icons/WhiteSur/apps/scalable
-sed -e 's/stop-color="#474747"/stop-color="#636363"/' -e 's/stop-color="#333"/stop-color="#525252"/' \
-    -e 's/opacity=".15"/opacity="0"/' "$apps/terminal.svg" | install_file "$apps/org.gnome.Ptyxis.svg"
+symbols='<g fill="#fff" transform="translate(2.015 0.247) scale(0.2346)"><path d="M8.24 43.46 21.21 31.16c.29-.27.73-.27 1.02 0l3.56 3.37c.28.27.28.7 0 .97L12.82 47.8c-.28.27-.73.27-1.02 0l-3.56-3.38c-.28-.27-.28-.69 0-.96z"/><path d="M8.21 26.54 21.18 38.84c.29.27.73.27 1.02 0l3.56-3.37c.28-.27.28-.7 0-.97L12.79 22.2c-.29-.26-.74-.26-1.02 0l-3.56 3.38c-.28.27-.28.69 0 .96z"/><rect width="18" height="6" x="29" y="42" rx=".66"/></g>'
+sed -e 's/stop-color="#474747"/stop-color="#505050"/' -e 's/stop-color="#333"/stop-color="#323232"/' \
+    -e "s|<rect width=\"13.229\".*|$symbols</svg>|" "$apps/terminal.svg" | install_file "$apps/org.gnome.Ptyxis.svg"
 for theme in WhiteSur WhiteSur-dark; do gtk-update-icon-cache -qf "$icons/$theme"; done
 gsettings set org.gnome.desktop.interface icon-theme 'WhiteSur-dark'
 
