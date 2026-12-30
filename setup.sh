@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS,
-# WhiteSur icons, thicker Firefox text, mouse and volume settings, and Vietnamese typing.
-# Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-ngosen is missing)
+# WhiteSur icons, thicker Firefox text, mouse and volume settings, Vietnamese typing, and ONLYOFFICE.
+# Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-ngosen or ONLYOFFICE is missing)
 set -euo pipefail
 
 BLE_BUILD='ble-nightly-20261031+1529427'
@@ -22,7 +22,7 @@ install_file() {
 }
 
 [[ $EUID -ne 0 ]] || die 'run as your normal user, not root'
-for cmd in ptyxis gnome-shell gsettings dconf gresource apt-get dpkg-deb curl tar xz fc-cache uuidgen glib-compile-schemas gtk-update-icon-cache; do
+for cmd in ptyxis gnome-shell gsettings dconf gresource apt-get dpkg-deb snap curl tar xz fc-cache uuidgen glib-compile-schemas gtk-update-icon-cache; do
     command -v "$cmd" >/dev/null || die "$cmd is missing"
 done
 [[ $(gnome-shell --version) == *' 50.'* ]] || echo 'setup: the screenshot extension was only tested on GNOME 50 and may not load' >&2
@@ -48,6 +48,9 @@ case $sources in
     *'[]') gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('ibus', 'ngosen')]" ;;
     *) gsettings set org.gnome.desktop.input-sources sources "${sources%]}, ('ibus', 'ngosen')]" ;;
 esac
+
+echo '== Office: ONLYOFFICE'
+snap list onlyoffice-desktopeditors &>/dev/null || sudo snap install onlyoffice-desktopeditors
 
 echo '== Font: Cascadia Code 12'
 if [[ ! -e $data/fonts/cascadia/CascadiaCode.ttf ]]; then
