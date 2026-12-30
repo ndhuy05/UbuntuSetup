@@ -448,11 +448,10 @@ if [[ ! -d $icons/WhiteSur-dark ]]; then
     mkdir "$tmp/whitesur" && tar -xzf "$tmp/whitesur.tar.gz" -C "$tmp/whitesur" --strip-components=1
     bash "$tmp/whitesur/install.sh" -a -d "$icons" >/dev/null
 fi
-# WhiteSur's Ptyxis icon is green. Use its gray one, darker and borderless, with a bigger > and _.
+# WhiteSur's Ptyxis icon is green. Put a white > and _ on the black-framed screen of its Alacritty icon.
 apps=$icons/WhiteSur/apps/scalable
-symbols='<g transform="translate(2.320 -0.151) scale(0.2346)"><path fill="none" stroke="#fff" stroke-width="4.8" d="M9.70 23.70l11.30 11.30-11.30 11.30M27.40 49h17"/></g>'
-sed -e 's/stop-color="#474747"/stop-color="#505050"/' -e 's/stop-color="#333"/stop-color="#323232"/' \
-    -e "s|<rect width=\"13.229\".*|$symbols</svg>|" "$apps/terminal.svg" | install_file "$apps/org.gnome.Ptyxis.svg"
+prompt='<path fill="#fff" d="M3.79 3.67l1.81 1v.42l-1.81 1v-.54l1.31-.68-1.31-.65zM6.19 6.39h2.08v.44h-2.08z"/>'
+sed "s|<g fill-rule.*|$prompt</svg>|" "$apps/alacritty.svg" | install_file "$apps/org.gnome.Ptyxis.svg"
 for theme in WhiteSur{,-light,-dark}; do gtk-update-icon-cache -qf "$icons/$theme"; done
 mode=light; [[ $(gsettings get org.gnome.desktop.interface color-scheme) != "'prefer-dark'" ]] || mode=dark
 gsettings set org.gnome.desktop.interface icon-theme "WhiteSur-$mode"
