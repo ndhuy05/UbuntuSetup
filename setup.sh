@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # PowerShell 7 look for the Ubuntu 26.04 terminal, Super+Shift+S screenshots, LinacOS,
-# WhiteSur icons, thicker Firefox text, mouse and volume settings, Vietnamese typing, and ONLYOFFICE.
+# WhiteSur icons, thicker Firefox text, mouse and volume settings, sleep and shutdown keys,
+# Vietnamese typing, and ONLYOFFICE.
 # Usage: bash setup.sh   (safe to run again; asks for your password only if ibus-ngosen or ONLYOFFICE is missing)
 set -euo pipefail
 
@@ -488,5 +489,12 @@ fi
 echo '== Mouse acceleration off, volume keys 2% per press'
 gsettings set org.gnome.desktop.peripherals.mouse accel-profile 'flat'
 gsettings set org.gnome.settings-daemon.plugins.media-keys volume-step 2
+
+echo '== Super+L sleeps, Alt+F4 shuts down'
+# GNOME uses these keys to lock and to close a window, and a key can only do one thing.
+gsettings set org.gnome.settings-daemon.plugins.media-keys screensaver '[]'
+gsettings set org.gnome.desktop.wm.keybindings close '[]'
+gsettings set org.gnome.settings-daemon.plugins.media-keys suspend "['<Super>l']"
+gsettings set org.gnome.settings-daemon.plugins.media-keys shutdown "['<Alt>F4']"
 
 echo 'Done. Log out and back in to finish.'
