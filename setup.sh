@@ -63,6 +63,11 @@ fi
 gsettings set org.gnome.Ptyxis use-system-font false
 gsettings set org.gnome.Ptyxis font-name 'Cascadia Code 12'
 
+echo '== Terminal: Ctrl+C copies, Ctrl+V pastes'
+# With nothing selected, Ctrl+C still stops the running program.
+gsettings set org.gnome.Ptyxis.Shortcuts copy-clipboard '<ctrl>c'
+gsettings set org.gnome.Ptyxis.Shortcuts paste-clipboard '<ctrl>v'
+
 echo '== Colors: Campbell as on Windows'
 gresource extract "$(command -v ptyxis)" /org/gnome/Ptyxis/palettes/campbell.palette |
     sed -e 's/^Name=.*/Name=Campbell Windows/' \
