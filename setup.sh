@@ -490,10 +490,10 @@ echo '== Mouse acceleration off, volume keys 2% per press'
 gsettings set org.gnome.desktop.peripherals.mouse accel-profile 'flat'
 gsettings set org.gnome.settings-daemon.plugins.media-keys volume-step 2
 
-echo '== Super+L sleeps, Alt+F4 shuts down'
+echo '== Super+L sleeps, Alt+F4 shuts down, Super+Q closes a window'
 # GNOME uses these keys to lock and to close a window, and a key can only do one thing.
 gsettings set org.gnome.settings-daemon.plugins.media-keys screensaver '[]'
-gsettings set org.gnome.desktop.wm.keybindings close '[]'
+gsettings set org.gnome.desktop.wm.keybindings close "['<Super>q']"
 gsettings set org.gnome.settings-daemon.plugins.media-keys suspend "['<Super>l']"
 gsettings set org.gnome.settings-daemon.plugins.media-keys shutdown "['<Alt>F4']"
 
